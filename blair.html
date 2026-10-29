@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Blair</title>
+  <!-- Hidden page: keep out of search engines, archives, image search, and referrer headers.
+       Deliberately NOT in sitemap.xml or robots.txt (a robots.txt Disallow would advertise the
+       path and stop crawlers from ever seeing this noindex). No canonical link on purpose. -->
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+  <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Blair's advent calendar <3">
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="images/favicon/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="images/favicon/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="images/favicon/apple-touch-icon.png">
+
+  <style>
+    /* ============================================================
+       ADVENT — page-local styles (kept out of style.css so this
+       hidden page is one self-contained file)
+       ============================================================ */
+
+    /* ---------- Palette: light = winter morning, dark = winter night ----------
+       On body (not :root) so the var()s resolve against body.latex-dark's tokens,
+       and so these override style.css's page colors for this page only. */
+    body {
+      --body-bg-color: hsl(205, 45%, 96%);
+      --body-color: hsl(215, 30%, 14%);
+      --advent-snow: hsl(208, 30%, 76%);
+      --advent-door-bg: hsl(0, 0%, 100%);
+      --advent-locked: color-mix(in srgb, var(--body-color) 35%, var(--body-bg-color));
+      --advent-red: var(--token-red);
+      --advent-green: var(--token-lime);
+      --advent-wax: hsl(355, 62%, 38%);
+      --advent-wax-dark: hsl(355, 65%, 24%);
+      --advent-kraft: hsl(33, 42%, 64%);
+      --advent-kraft-dark: hsl(30, 35%, 42%);
+      --advent-frame: hsl(26, 32%, 24%);      /* window frame wood (night) */
+      --advent-glow-core: hsl(44, 100%, 74%);
+      --advent-sky:
+        radial-gradient(ellipse 70% 45% at 50% -8%, hsla(45, 100%, 82%, 0.6), transparent 70%),
+        linear-gradient(hsl(205, 50%, 91%), hsl(205, 40%, 97%) 65%);
+    }
+    body.latex-dark {
+      --body-bg-color: hsl(224, 42%, 10%);
+      --body-color: hsl(40, 30%, 88%);
+      --advent-snow: hsla(210, 40%, 96%, 0.75);
+      --advent-door-bg: hsl(224, 32%, 16%);
+      --advent-sky:
+        radial-gradient(ellipse 60% 40% at 50% -10%, hsla(38, 90%, 60%, 0.12), transparent 70%),
+        linear-gradient(hsl(226, 48%, 7%), hsl(222, 40%, 13%));
+    }
+
+    /* Layers, back to front: sky (-2) · snow (-1) · page · lights (1) · toggle (10) · modal (1000) */
+    .advent-sky {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background: var(--advent-sky);
+      pointer-events: none;
+    }
+    #advent-snow {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    header { padding-top: 2.75rem; }   /* room for the string of lights */
+
+    .advent-rule {
+      height: 3px;
+      max-width: 12rem;
+      margin: 0 auto 2rem;
+      border: 0;
+      background: repeating-linear-gradient(90deg,
+        var(--advent-red) 0 1rem, var(--advent-green) 1rem 2rem);
+    }
+
+    /* ---------- String of Christmas lights: off by day, lit at night ----------
+       Each bulb carries --off (unlit glass) and --on (lit) colors inline. */
+    .advent-lights {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 70px;
+      z-index: 1;
+      overflow: visible;
+      pointer-events: none;
+    }
+    .advent-lights .wire { fill: none; stroke: hsl(140, 22%, 22%); stroke-width: 1.4; }
+    .advent-lights .socket { fill: hsl(140, 22%, 20%); }
+    .advent-lights .glass {
+      fill: var(--off);
+      stroke: color-mix(in srgb, var(--body-color) 45%, transparent);
+      stroke-width: 0.7;
+    }
+    .advent-lights .hl { fill: none; stroke: #fff; stroke-width: 0.9; stroke-linecap: round; opacity: 0.7; }
+    .advent-lights .glow { display: none; }
+    body.latex-dark .advent-lights .wire { stroke: hsl(140, 15%, 30%); }
+    body.latex-dark .advent-lights .glass { fill: var(--on); stroke: none; }
+    body.latex-dark .advent-lights .hl { opacity: 0.5; }
+    body.latex-dark .advent-lights .glow {
+      display: inline;
+      animation: advent-twinkle var(--f, 4s) ease-in-out var(--fd, 0s) infinite;
+    }
+    @keyframes advent-twinkle {
+      0%, 100% { opacity: 1; }
+      50%      { opacity: 0.72; }
+    }
+
+    /* ---------- Countdown (before Dec 1) ---------- */
+    .advent-countdown {
+      display: flex;
+      justify-content: center;
+      gap: clamp(0.75rem, 4vw, 2.5rem);
+      margin: 3rem 0;
+      text-align: center;
+    }
+    .advent-countdown[hidden] { display: none; }
+    .advent-countdown .num {
+      display: block;
+      font-size: clamp(2.2rem, 9vw, 4rem);
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: var(--advent-red);
+    }
+    .advent-countdown .unit {
+      display: block;
+      margin-top: 0.4rem;
+      font-size: 0.8rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-variant: small-caps;
+    }
+
+    /* ---------- Calendar grid ---------- */
+    ol.advent-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: clamp(0.4rem, 1.6vw, 0.9rem);
+      margin: 1rem auto 3rem;
+      max-width: 34rem;
+      padding: 0;
+      list-style: none;
+    }
+    ol.advent-grid[hidden] { display: none; }
+    .advent-grid li { position: relative; }
+    .advent-door {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      aspect-ratio: 1;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      font: inherit;
+      font-size: clamp(1.1rem, 5vw, 1.9rem);
+      color: var(--body-color);
+      background: var(--advent-door-bg) center / cover no-repeat;
+      border: 1.5px solid var(--body-color);
+      border-radius: 3px;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .advent-door .n {
+      position: relative;
+      z-index: 2;
+      line-height: 1.15;
+      font-variant-numeric: lining-nums;
+    }
+    .advent-door:hover:not([aria-disabled="true"]),
+    .advent-door:focus-visible { transform: translateY(-2px); }
+
+    /* Locked: muted, dashed, inert */
+    .advent-door[aria-disabled="true"] {
+      color: var(--advent-locked);
+      border-style: dashed;
+      border-color: var(--advent-locked);
+      background-color: transparent;
+      cursor: default;
+    }
+
+    /* Unlocked but never opened: red frame */
+    .advent-door.is-new {
+      border: 2px solid var(--advent-red);
+      color: var(--advent-red);
+    }
+
+    /* Opened: green frame; first image of the day shows through */
+    .advent-door.is-opened {
+      border: 2px solid var(--advent-green);
+    }
+    .advent-door.is-opened.has-thumb .n {
+      position: absolute;
+      left: 0.25rem;
+      bottom: 0.2rem;
+      padding: 0 0.3em;
+      font-size: 0.6em;
+      line-height: 1.4;
+      color: var(--body-color);
+      background: var(--body-bg-color);
+      border-radius: 2px;
+    }
+
+    /* Day 25: double rule */
+    .advent-door.is-last {
+      border-style: double;
+      border-width: 4px;
+    }
+
+    /* ---------- Night: the grid becomes lit windows ---------- */
+    body.latex-dark .advent-door[aria-disabled="true"] {    /* dark glass */
+      color: hsl(222, 15%, 45%);
+      border: 1.5px solid hsl(222, 22%, 26%);
+      background:
+        linear-gradient(135deg, hsla(210, 60%, 90%, 0.06) 0 32%, transparent 32% 44%, hsla(210, 60%, 90%, 0.04) 44% 52%, transparent 52%),
+        hsla(222, 38%, 14%, 0.8);
+    }
+    body.latex-dark .advent-door.is-new {                   /* warm lit window */
+      color: hsl(25, 55%, 18%);
+      border: 3px solid var(--advent-frame);
+      background: radial-gradient(circle at 50% 50%, var(--advent-glow-core) 0%, hsl(36, 95%, 60%) 42%, hsl(22, 75%, 36%) 100%);
+      box-shadow: 0 0 1.1rem hsla(38, 95%, 55%, 0.35), inset 0 0 0.8rem hsla(20, 80%, 20%, 0.5);
+    }
+    body.latex-dark .advent-door.is-new::before {           /* window mullions */
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, transparent calc(50% - 1.5px), var(--advent-frame) calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px)),
+        linear-gradient(180deg, transparent calc(50% - 1.5px), var(--advent-frame) calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px));
+    }
+    body.latex-dark .advent-door.is-new .n {                /* chip hides the mullion crossing */
+      padding: 0 0.22em;
+      background: var(--advent-glow-core);
+      border-radius: 3px;
+    }
+    body.latex-dark .advent-door.is-opened {                /* lamp turned low, room seen through glass */
+      border: 3px solid var(--advent-frame);
+      background-color: hsl(28, 50%, 28%);
+    }
+    body.latex-dark .advent-door.is-opened::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: hsla(32, 95%, 55%, 0.5);
+      mix-blend-mode: multiply;
+    }
+
+    /* ---------- Wax seal (tomorrow's door + unopened doors) ---------- */
+    .advent-seal {
+      position: absolute;
+      right: 4%;
+      bottom: 4%;
+      width: 34%;
+      aspect-ratio: 1;
+      z-index: 3;
+      pointer-events: none;
+      filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+    }
+    .advent-seal .half {
+      position: absolute;
+      inset: 0;
+      transition: transform 0.45s cubic-bezier(0.4, 0, 1, 1), opacity 0.45s ease-in;
+    }
+    .advent-seal svg { display: block; width: 100%; height: 100%; }
+    .advent-seal .l { clip-path: polygon(0 0, 53% 0, 47% 22%, 56% 45%, 46% 68%, 53% 84%, 49% 100%, 0 100%); }
+    .advent-seal .r { clip-path: polygon(53% 0, 100% 0, 100% 100%, 49% 100%, 53% 84%, 46% 68%, 56% 45%, 47% 22%); }
+    .advent-seal.cracking .l { transform: translate(-28%, 55%) rotate(-28deg); opacity: 0; }
+    .advent-seal.cracking .r { transform: translate(24%, 65%) rotate(24deg); opacity: 0; }
+    .advent-seal .wax { fill: var(--advent-wax); }
+    .advent-seal .ring { fill: none; stroke: var(--advent-wax-dark); stroke-width: 2.5; }
+    .advent-seal .ring-hi { fill: none; stroke: hsla(0, 0%, 100%, 0.18); stroke-width: 1.5; }
+    .advent-seal text { font-family: 'Latin Modern', Georgia, serif; font-size: 42px; font-weight: bold; text-anchor: middle; }
+    .advent-seal .emb { fill: var(--advent-wax-dark); }
+    .advent-seal .emb-hi { fill: hsla(0, 0%, 100%, 0.32); }
+    .advent-seal .gloss { fill: hsla(0, 0%, 100%, 0.14); }
+
+    /* ---------- Day 25: ribbon + bow until opened ---------- */
+    body .advent-door.is-new.is-wrapped::before,
+    body .advent-door.is-new.is-wrapped::after {
+      content: '';
+      position: absolute;
+      z-index: 1;
+      pointer-events: none;
+      background: var(--advent-red);
+      box-shadow: inset 0 0 0 1px hsla(0, 0%, 100%, 0.25);
+      transition: transform 0.6s cubic-bezier(0.5, 0, 0.75, 0), opacity 0.6s ease-in;
+    }
+    body .advent-door.is-new.is-wrapped::before { inset: 0 43% 0 43%; }
+    body .advent-door.is-new.is-wrapped::after { inset: 43% 0 43% 0; mix-blend-mode: normal; }
+    body .advent-door.is-new.is-wrapped .n {
+      padding: 0 0.22em;
+      color: #fff;
+      background: var(--advent-red);
+      border-radius: 3px;
+    }
+    body .advent-door.is-new.is-wrapped.is-unwrapping::before { transform: translateY(-120%); opacity: 0; }
+    body .advent-door.is-new.is-wrapped.is-unwrapping::after { transform: translateX(120%); opacity: 0; }
+    .advent-bow {
+      position: absolute;
+      left: 50%;
+      top: -0.5em;
+      width: 52%;
+      z-index: 3;
+      pointer-events: none;
+      transform: translateX(-50%);
+      transition: transform 0.6s ease-in, opacity 0.6s ease-in;
+    }
+    .advent-bow svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .is-unwrapping .advent-bow { transform: translate(-50%, -70%) rotate(-25deg) scale(0.6); opacity: 0; }
+
+    /* ---------- Gift tag on opened doors ---------- */
+    .advent-tag {
+      position: absolute;
+      top: -3px;
+      right: 10%;
+      width: 20%;
+      z-index: 4;
+      pointer-events: none;
+      transform-origin: 50% 0;
+      transform: rotate(6deg);
+    }
+    .advent-tag svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .advent-tag .twine { fill: none; stroke: var(--advent-red); stroke-width: 1.2; }
+    .advent-tag .card { fill: var(--advent-kraft); stroke: var(--advent-kraft-dark); stroke-width: 0.8; }
+    .advent-tag .hole { fill: hsl(30, 30%, 28%); }
+    .advent-tag .stitch { fill: none; stroke: var(--advent-kraft-dark); stroke-width: 0.8; stroke-dasharray: 1.5 1.5; }
+    /* One damped swing on hover / keyboard focus — settles even if the pointer stays.
+       :focus-visible (not :focus-within) so focus restored after closing a day doesn't trigger it. */
+    .advent-grid li:hover .advent-tag,
+    .advent-grid li:has(.advent-door:focus-visible) .advent-tag { animation: advent-tag-sway 1.4s ease-out 1; }
+    @keyframes advent-tag-sway {
+      0%   { transform: rotate(6deg); }
+      18%  { transform: rotate(-9deg); }
+      38%  { transform: rotate(12deg); }
+      58%  { transform: rotate(1deg); }
+      78%  { transform: rotate(8deg); }
+      100% { transform: rotate(6deg); }
+    }
+
+    /* ---------- Day modal ---------- */
+    .advent-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      background: rgba(0, 0, 0, 0.55);
+    }
+    .advent-modal[hidden] { display: none; }
+    .advent-sheet {
+      position: relative;
+      width: min(80ch, 100%);
+      max-height: calc(100vh - 2rem);
+      max-height: calc(100dvh - 2rem);
+      overflow-y: auto;
+      padding: 1.5rem clamp(1rem, 4vw, 2.5rem) 1rem;
+      color: var(--body-color);
+      background: var(--body-bg-color);
+      border-top: 4px solid var(--advent-red);
+      border-radius: 4px;
+      box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.35);
+      overscroll-behavior: contain;
+    }
+    .advent-close {
+      position: sticky;
+      top: 0;
+      float: right;
+      margin: -0.5rem -0.75rem 0 0;
+      width: 2.25rem;
+      height: 2.25rem;
+      font: inherit;
+      font-size: 1.6rem;
+      line-height: 1;
+      color: var(--body-color);
+      background: var(--body-bg-color);
+      border: 0;
+      border-radius: 50%;
+      cursor: pointer;
+      z-index: 2;
+    }
+    .advent-body {
+      counter-reset: figcaption;   /* each day starts at Figure 1 */
+    }
+    .advent-body h2 {
+      margin-top: 0;
+      text-align: center;
+    }
+    .advent-body img {
+      max-width: 100%;
+      height: auto;
+      cursor: zoom-in;
+    }
+    .advent-body video {
+      display: block;
+      width: 100%;
+      max-height: 70vh;
+      margin: 1rem auto;
+      background: #000;
+      border-radius: 2px;
+    }
+    .advent-nav {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 1.5rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid color-mix(in srgb, var(--body-color) 20%, transparent);
+    }
+    .advent-nav button {
+      font: inherit;
+      font-size: 1.9rem;
+      line-height: 1;
+      padding: 0.2rem 1rem 0.35rem;
+      color: var(--body-color);
+      background: none;
+      border: 1px solid currentColor;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .advent-nav button:disabled { visibility: hidden; }
+
+    /* ---------- Image lightbox (inside a day) ---------- */
+    .advent-lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 1100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.92);
+      cursor: zoom-out;
+    }
+    .advent-lightbox[hidden] { display: none; }
+    .advent-lightbox img {
+      max-width: 94vw;
+      max-height: 90vh;
+      object-fit: contain;
+      cursor: default;
+    }
+    .advent-lightbox button {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 2.5rem;
+      padding: 0.5rem 0.9rem;
+      color: #fff;
+      background: rgba(0, 0, 0, 0.35);
+      border: 0;
+      cursor: pointer;
+    }
+    .advent-lightbox .prev { left: 0.5rem; }
+    .advent-lightbox .next { right: 0.5rem; }
+    .advent-lightbox button[hidden] { display: none; }
+
+    /* ---------- Theme toggle (top-right; mirrors the sidebar toggle's look) ---------- */
+    .advent-theme {
+      position: fixed;
+      top: 3rem;                    /* below the string of lights */
+      right: 1rem;
+      z-index: 10;
+      padding: 0;
+      border: none;
+      background: none;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-style: italic;
+      color: var(--body-color);
+      text-shadow: 0 0 4px var(--body-bg-color), 0 0 8px var(--body-bg-color);
+      cursor: pointer;
+    }
+    .advent-theme:hover {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    body.advent-locked-scroll { overflow: hidden; }
+
+    @media (max-width: 640px) {
+      .advent-modal { padding: 0; }
+      .advent-sheet {
+        width: 100%;
+        max-height: 100vh;
+        max-height: 100dvh;
+        height: 100%;
+        border-radius: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .advent-door { transition: none; }
+      .advent-lights .glow, .advent-tag { animation: none !important; }
+      .advent-seal .half, .advent-bow, body .advent-door.is-new.is-wrapped::before,
+      body .advent-door.is-new.is-wrapped::after { transition: none; }
+    }
+
+    @media print {
+      .advent-sky, #advent-snow, .advent-lights,
+      .advent-modal, .advent-lightbox, .advent-theme { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+<script>if (localStorage.getItem('theme') === 'dark') document.body.classList.add('latex-dark');</script>
+
+<div class="advent-sky" aria-hidden="true"></div>
+<canvas id="advent-snow" aria-hidden="true"></canvas>
+<svg id="advent-lights" class="advent-lights" aria-hidden="true"></svg>
+<button class="theme-toggle advent-theme" type="button" aria-pressed="false">Dark Mode</button>
+
+<header>
+  <h1>Blair</h1>
+</header>
+<hr class="advent-rule">
+
+<main>
+  <div class="advent-countdown" id="advent-countdown" hidden>
+    <div><span class="num" data-unit="d">0</span><span class="unit">days</span></div>
+    <div><span class="num" data-unit="h">00</span><span class="unit">hours</span></div>
+    <div><span class="num" data-unit="m">00</span><span class="unit">minutes</span></div>
+    <div><span class="num" data-unit="s">00</span><span class="unit">seconds</span></div>
+  </div>
+
+  <ol class="advent-grid" id="advent-grid" hidden></ol>
+</main>
+
+<div class="advent-modal" id="advent-modal" hidden role="dialog" aria-modal="true" aria-labelledby="advent-day-title">
+  <div class="advent-sheet">
+    <button class="advent-close" type="button" aria-label="Close">&times;</button>
+    <div class="advent-body" id="advent-body"></div>
+    <nav class="advent-nav">
+      <button type="button" class="prev" aria-label="Previous day">&lsaquo;</button>
+      <button type="button" class="next" aria-label="Next day">&rsaquo;</button>
+    </nav>
+  </div>
+</div>
+
+<div class="advent-lightbox" id="advent-lightbox" hidden>
+  <button type="button" class="prev" aria-label="Previous image">&lsaquo;</button>
+  <img alt="">
+  <button type="button" class="next" aria-label="Next image">&rsaquo;</button>
+</div>
+
+
+<!-- =====================================================================
+     DAYS — edit content here.
+
+     Each day starts with <h2 data-day="N"> (N = 1..25). Everything after
+     it, up to the next <h2 data-day>, belongs to that day. The h2 text is
+     the modal title — change it freely; data-day is what counts.
+
+     Lives inside <template>, so nothing here renders or downloads until
+     that day's door is opened. Put media in images/blair/.
+
+     Single image:
+       <figure>
+         <img src="images/blair/01.jpg" alt="">
+         <figcaption>...</figcaption>
+       </figure>
+
+     Gallery (2-col, 1-col on phones):
+       <div class="gallery">
+         <figure><img src="images/blair/02a.jpg" alt=""><figcaption>...</figcaption></figure>
+         <figure><img src="images/blair/02b.jpg" alt=""><figcaption>...</figcaption></figure>
+       </div>
+
+     Video (mp4, keep each file well under GitHub's 100 MB cap):
+       <video controls playsinline preload="metadata" poster="images/blair/03-poster.jpg">
+         <source src="images/blair/03.mp4" type="video/mp4">
+       </video>
+
+     Text: plain <p>...</p>, <ul>, <blockquote>, whatever.
+
+     The first <img> (or a <video poster>) of a day becomes that door's
+     thumbnail once opened.
+     ===================================================================== -->
+<template id="days">
+
+<h2 data-day="1">December 1<sup>st</sup></h2>
+
+<h2 data-day="2">December 2<sup>nd</sup></h2>
+
+<h2 data-day="3">December 3<sup>rd</sup></h2>
+
+<h2 data-day="4">December 4<sup>th</sup></h2>
+
+<h2 data-day="5">December 5<sup>th</sup></h2>
+
+<h2 data-day="6">December 6<sup>th</sup></h2>
+
+<h2 data-day="7">December 7<sup>th</sup></h2>
+
+<h2 data-day="8">December 8<sup>th</sup></h2>
+
+<h2 data-day="9">December 9<sup>th</sup></h2>
+
+<h2 data-day="10">December 10<sup>th</sup></h2>
+
+<h2 data-day="11">December 11<sup>th</sup></h2>
+
+<h2 data-day="12">December 12<sup>th</sup></h2>
+
+<h2 data-day="13">December 13<sup>th</sup></h2>
+
+<h2 data-day="14">December 14<sup>th</sup></h2>
+
+<h2 data-day="15">December 15<sup>th</sup></h2>
+
+<h2 data-day="16">December 16<sup>th</sup></h2>
+
+<h2 data-day="17">December 17<sup>th</sup></h2>
+
+<h2 data-day="18">December 18<sup>th</sup></h2>
+
+<h2 data-day="19">December 19<sup>th</sup></h2>
+
+<h2 data-day="20">December 20<sup>th</sup></h2>
+
+<h2 data-day="21">December 21<sup>st</sup></h2>
+
+<h2 data-day="22">December 22<sup>nd</sup></h2>
+
+<h2 data-day="23">December 23<sup>rd</sup></h2>
+
+<h2 data-day="24">December 24<sup>th</sup></h2>
+
+<h2 data-day="25">December 25<sup>th</sup></h2>
+
+</template>
+
+<script>
+// Clean URLs: GitHub Pages serves /blair for blair.html (skipped on file://)
+if (location.protocol !== 'file:' && /\.html$/.test(location.pathname)) {
+  history.replaceState(null, '', location.pathname.replace(/\.html$/, '') + location.search + location.hash);
+}
+
+// Dark mode toggle (same behavior/storage as the shared site toggle)
+(function() {
+  var btn = document.querySelector('.theme-toggle');
+  if (!btn) return;
+  function syncLabel() {
+    var dark = document.body.classList.contains('latex-dark');
+    btn.textContent = dark ? 'Light Mode' : 'Dark Mode';
+    btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+  }
+  btn.addEventListener('click', function() {
+    document.body.classList.toggle('latex-dark');
+    try { localStorage.setItem('theme', document.body.classList.contains('latex-dark') ? 'dark' : 'light'); } catch (e) {}
+    // Nudge the snow canvas to re-read its flake color for the new theme
+    window.dispatchEvent(new Event('resize'));
+    syncLabel();
+  });
+  syncLabel();
+})();
+
+(function () {
+  'use strict';
+
+  // ---------------- Tunables ----------------
+  var YEAR = 2026;                  // December of this year
+  var LAST_DAY = 25;
+  var STORE_KEY = 'blair.opened';   // localStorage: array of opened day numbers
+  // Fixed shuffled door order (5x5 grid, row by row). 25 sits dead center.
+  var DOOR_ORDER = [
+    17,  4, 22,  9, 13,
+     2, 19, 11, 24,  6,
+    14,  7, 25,  1, 20,
+    10,  3, 16, 21,  8,
+    23, 12,  5, 18, 15
+  ];
+  var SNOW_DENSITY = 1 / 11000;     // flakes per px^2 of viewport
+  var SNOW_MAX = 140;
+  var XMAS_SNOW = 2.2;              // snow multiplier on Dec 25
+  var LIGHTS_H = 70;                // px, height of the string-of-lights band
+  var BULB_GAP = 34;                // px, rough spacing between bulbs along the wire
+  var UNWRAP_MS = 700;              // ribbon slide-off before day 25 opens
+  var CRACK_MS = 480;               // wax seal crack before a door opens
+
+  // Bulb colors [h, s, l]: warm white normally, classic multicolor on Dec 25
+  var BULB_WARM = [[42, 100, 82]];
+  var BULBS_XMAS = [[355, 85, 55], [140, 65, 45], [215, 90, 60], [45, 100, 58], [25, 95, 55]];
+
+  var REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  // ---------------- Clock / preview ----------------
+  // ?preview      -> every door unlocked, no countdown (nothing saved; drop it and doors lock again)
+  // ?date=YYYY-MM-DD -> pretend today is that date (local); 2026-12-25 shows Christmas
+  // ?reset        -> forget which doors this browser has opened, then drop the param
+  var params = new URLSearchParams(location.search);
+  if (params.has('reset')) {
+    try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+    params.delete('reset');
+    var qs = params.toString();
+    history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+  }
+  var PREVIEW = params.has('preview');
+  var fakeDate = null;
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(params.get('date') || '');
+  if (m) fakeDate = new Date(+m[1], +m[2] - 1, +m[3], 12, 0, 0);
+
+  function now() { return fakeDate ? new Date(fakeDate.getTime()) : new Date(); }
+  var START = new Date(YEAR, 11, 1, 0, 0, 0);
+
+  function isUnlocked(day) {
+    if (PREVIEW) return true;
+    return now() >= new Date(YEAR, 11, day, 0, 0, 0);
+  }
+  function beforeStart() { return !PREVIEW && now() < START; }
+  function isChristmas() {
+    var d = now();
+    return d.getFullYear() === YEAR && d.getMonth() === 11 && d.getDate() === 25;
+  }
+  function isDark() { return document.body.classList.contains('latex-dark'); }
+
+  // ---------------- Storage ----------------
+  function loadOpened() {
+    try {
+      var a = JSON.parse(localStorage.getItem(STORE_KEY));
+      return Array.isArray(a) ? a : [];
+    } catch (e) { return []; }
+  }
+  function markOpened(day) {
+    var a = loadOpened();
+    if (a.indexOf(day) === -1) a.push(day);
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(a)); } catch (e) {}
+  }
+
+  // ---------------- Parse days out of <template> ----------------
+  // days[n] = array of nodes (h2 first). Template content is inert, so
+  // nothing loads until cloned into the modal.
+  var days = {};
+  (function parse() {
+    var tpl = document.getElementById('days');
+    var cur = null;
+    Array.prototype.forEach.call(tpl.content.childNodes, function (node) {
+      if (node.nodeType === 1 && node.tagName === 'H2' && node.hasAttribute('data-day')) {
+        cur = parseInt(node.getAttribute('data-day'), 10);
+        days[cur] = [node];
+      } else if (cur !== null) {
+        days[cur].push(node);
+      }
+    });
+  })();
+
+  function thumbFor(day) {
+    var nodes = days[day] || [];
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (n.nodeType !== 1) continue;
+      var img = n.tagName === 'IMG' ? n : n.querySelector('img');
+      if (img && img.getAttribute('src')) return img.getAttribute('src');
+      var vid = n.tagName === 'VIDEO' ? n : n.querySelector('video[poster]');
+      if (vid && vid.getAttribute('poster')) return vid.getAttribute('poster');
+    }
+    return null;
+  }
+
+  // ---------------- Door decorations (markup) ----------------
+  var SEAL_SVG =
+    '<svg viewBox="-50 -50 100 100">' +
+      '<path class="wax" d="M0,-46 C14,-47 22,-40 31,-35 C41,-29 47,-17 46,-3 C48,10 43,22 35,31 C26,41 13,47 -1,46 ' +
+        'C-15,47 -28,42 -36,32 C-45,22 -48,8 -46,-6 C-47,-20 -40,-31 -30,-38 C-21,-44 -11,-46 0,-46Z"/>' +
+      '<circle class="ring-hi" r="32" transform="translate(1.2 1.2)"/>' +
+      '<circle class="ring" r="32"/>' +
+      '<text class="emb-hi" x="1.2" y="15.2">B</text>' +
+      '<text class="emb" y="14">B</text>' +
+      '<ellipse class="gloss" cx="-16" cy="-24" rx="14" ry="6" transform="rotate(-30 -16 -24)"/>' +
+    '</svg>';
+  var BOW_SVG =
+    '<svg viewBox="0 0 40 24">' +
+      '<path d="M20 12 C10 0 0 4 4 12 C6 17 14 15 20 12Z M20 12 C30 0 40 4 36 12 C34 17 26 15 20 12Z" ' +
+        'fill="var(--advent-red)" stroke="hsl(355,60%,25%)" stroke-width="0.8"/>' +
+      '<path d="M18 13 L12 23 L15 22 L17 24 L20 14Z M22 13 L28 23 L25 22 L23 24 L20 14Z" ' +
+        'fill="var(--advent-red)" stroke="hsl(355,60%,25%)" stroke-width="0.8"/>' +
+      '<ellipse cx="20" cy="12.5" rx="3.6" ry="3.2" fill="var(--advent-red)" stroke="hsl(355,60%,25%)" stroke-width="0.8"/>' +
+    '</svg>';
+  var TAG_SVG =
+    '<svg viewBox="0 0 30 52">' +
+      '<path class="twine" d="M15 0 C12 5 18 9 15 14"/>' +
+      '<path class="card" d="M7 19 L15 13 L23 19 V48 Q23 50 21 50 H9 Q7 50 7 48 Z"/>' +
+      '<circle class="hole" cx="15" cy="19" r="1.8"/>' +
+      '<path class="stitch" d="M10 44 H20"/>' +
+    '</svg>';
+  function deco(cls, html) {
+    var s = document.createElement('span');
+    s.className = cls;
+    s.setAttribute('aria-hidden', 'true');
+    s.innerHTML = html;
+    return s;
+  }
+  function sealEl() {
+    return deco('advent-seal', '<span class="half l">' + SEAL_SVG + '</span><span class="half r">' + SEAL_SVG + '</span>');
+  }
+
+  // ---------------- Elements ----------------
+  var grid = document.getElementById('advent-grid');
+  var countdown = document.getElementById('advent-countdown');
+  var modal = document.getElementById('advent-modal');
+  var body = document.getElementById('advent-body');
+  var closeBtn = modal.querySelector('.advent-close');
+  var prevBtn = modal.querySelector('.advent-nav .prev');
+  var nextBtn = modal.querySelector('.advent-nav .next');
+  var lb = document.getElementById('advent-lightbox');
+  var lbImg = lb.querySelector('img');
+  var lbPrev = lb.querySelector('.prev');
+  var lbNext = lb.querySelector('.next');
+
+  var openDay = null;
+  var lastFocus = null;
+  var opening = false;              // a seal/ribbon animation is playing
+
+  // Filled in by initSnow / initLights; safe no-ops until then
+  var snowApi = { resize: function () {} };
+  var lightsApi = { build: function () {} };
+
+  // ---------------- Countdown ----------------
+  var cdTimer = null;
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function tickCountdown() {
+    var ms = START - now();
+    if (ms <= 0) { clearInterval(cdTimer); cdTimer = null; render(); return; }
+    var s = Math.floor(ms / 1000);
+    var set = function (u, v) { countdown.querySelector('[data-unit="' + u + '"]').textContent = v; };
+    set('d', Math.floor(s / 86400));
+    set('h', pad(Math.floor(s / 3600) % 24));
+    set('m', pad(Math.floor(s / 60) % 60));
+    set('s', pad(s % 60));
+  }
+
+  // ---------------- Grid ----------------
+  function buildGrid() {
+    grid.innerHTML = '';
+    var opened = loadOpened();
+    var nextLocked = null;          // tomorrow's door gets a wax seal
+    for (var d = 1; d <= LAST_DAY; d++) if (!isUnlocked(d)) { nextLocked = d; break; }
+
+    DOOR_ORDER.forEach(function (day) {
+      var li = document.createElement('li');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'advent-door';
+      btn.dataset.day = day;
+      if (day === LAST_DAY) btn.classList.add('is-last');
+      btn.innerHTML = '<span class="n">' + day + '</span>';
+
+      if (!isUnlocked(day)) {
+        btn.setAttribute('aria-disabled', 'true');
+        btn.setAttribute('aria-label', 'Day ' + day + ', locked');
+        btn.tabIndex = -1;
+        if (day === nextLocked) btn.appendChild(sealEl());
+      } else if (opened.indexOf(day) === -1) {
+        btn.classList.add('is-new');
+        btn.setAttribute('aria-label', 'Day ' + day + ', new');
+        if (day === LAST_DAY) {
+          btn.classList.add('is-wrapped');
+          btn.appendChild(deco('advent-bow', BOW_SVG));
+        } else {
+          btn.appendChild(sealEl());
+        }
+      } else {
+        btn.classList.add('is-opened');
+        btn.setAttribute('aria-label', 'Day ' + day);
+        var t = thumbFor(day);
+        if (t) {
+          btn.classList.add('has-thumb');
+          btn.style.backgroundImage = 'url("' + t.replace(/"/g, '%22') + '")';
+        }
+        li.appendChild(deco('advent-tag', TAG_SVG));
+      }
+      li.appendChild(btn);
+      grid.appendChild(li);
+    });
+  }
+
+  grid.addEventListener('click', function (e) {
+    var btn = e.target.closest('.advent-door');
+    if (!btn || btn.getAttribute('aria-disabled') === 'true' || opening) return;
+    var day = parseInt(btn.dataset.day, 10);
+
+    var delay = 0;
+    var seal = btn.querySelector('.advent-seal');
+    if (btn.classList.contains('is-wrapped')) { btn.classList.add('is-unwrapping'); delay = UNWRAP_MS; }
+    else if (seal) { seal.classList.add('cracking'); delay = CRACK_MS; }
+    if (REDUCED || !delay) return showDay(day);
+
+    opening = true;
+    setTimeout(function () { opening = false; showDay(day); }, delay);
+  });
+
+  // ---------------- Modal ----------------
+  function unlockedDays() {
+    var a = [];
+    for (var d = 1; d <= LAST_DAY; d++) if (days[d] && isUnlocked(d)) a.push(d);
+    return a;
+  }
+
+  function showDay(day, fromHash) {
+    if (!days[day] || !isUnlocked(day)) return;
+    if (openDay === null) lastFocus = document.activeElement;
+    openDay = day;
+
+    body.innerHTML = '';
+    days[day].forEach(function (n) { body.appendChild(document.importNode(n, true)); });
+    var h = body.querySelector('h2');
+    if (h) h.id = 'advent-day-title';
+
+    var list = unlockedDays();
+    var i = list.indexOf(day);
+    prevBtn.disabled = i <= 0;
+    nextBtn.disabled = i === -1 || i >= list.length - 1;
+    prevBtn.dataset.day = i > 0 ? list[i - 1] : '';
+    nextBtn.dataset.day = i < list.length - 1 ? list[i + 1] : '';
+
+    modal.hidden = false;
+    modal.querySelector('.advent-sheet').scrollTop = 0;
+    document.body.classList.add('advent-locked-scroll');
+    closeBtn.focus({ preventScroll: true });
+
+    markOpened(day);
+    buildGrid();
+
+    if (!fromHash && location.hash !== '#day-' + day) {
+      history.replaceState(null, '', location.pathname + location.search + '#day-' + day);
+    }
+  }
+
+  function closeDay() {
+    if (openDay === null) return;
+    var day = openDay;
+    openDay = null;
+    modal.hidden = true;
+    body.innerHTML = '';                 // also stops any playing video
+    document.body.classList.remove('advent-locked-scroll');
+    history.replaceState(null, '', location.pathname + location.search);
+    var door = grid.querySelector('.advent-door[data-day="' + day + '"]');
+    var target = door || lastFocus;
+    if (target && target.focus) target.focus({ preventScroll: true });
+  }
+
+  closeBtn.addEventListener('click', closeDay);
+  modal.addEventListener('click', function (e) { if (e.target === modal) closeDay(); });
+  prevBtn.addEventListener('click', function () { if (prevBtn.dataset.day) showDay(+prevBtn.dataset.day); });
+  nextBtn.addEventListener('click', function () { if (nextBtn.dataset.day) showDay(+nextBtn.dataset.day); });
+
+  // Simple focus trap inside the open sheet
+  modal.addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab' || !lb.hidden) return;
+    var f = modal.querySelectorAll('button:not([disabled]), a[href], video[controls], [tabindex]:not([tabindex="-1"])');
+    if (!f.length) return;
+    var first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+
+  window.addEventListener('hashchange', function () {
+    var hm = /^#day-(\d+)$/.exec(location.hash);
+    if (hm) showDay(parseInt(hm[1], 10), true);
+    else closeDay();
+  });
+
+  // ---------------- Lightbox (images inside the open day) ----------------
+  var lbList = [], lbIndex = 0;
+  function lbShow(i) {
+    lbIndex = (i + lbList.length) % lbList.length;
+    lbImg.src = lbList[lbIndex].currentSrc || lbList[lbIndex].src;
+    lbImg.alt = lbList[lbIndex].alt || '';
+    lbPrev.hidden = lbNext.hidden = lbList.length < 2;
+  }
+  body.addEventListener('click', function (e) {
+    var img = e.target.closest('img');
+    if (!img || img.closest('a')) return;
+    lbList = Array.prototype.slice.call(body.querySelectorAll('img'));
+    lb.hidden = false;
+    lbShow(lbList.indexOf(img));
+  });
+  function lbClose() { lb.hidden = true; lbImg.removeAttribute('src'); }
+  lb.addEventListener('click', function (e) { if (e.target === lb) lbClose(); });
+  lbPrev.addEventListener('click', function () { lbShow(lbIndex - 1); });
+  lbNext.addEventListener('click', function () { lbShow(lbIndex + 1); });
+
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target.tagName || '').toLowerCase();
+    if (!lb.hidden) {
+      if (e.key === 'Escape') lbClose();
+      else if (e.key === 'ArrowLeft' && lbList.length > 1) lbShow(lbIndex - 1);
+      else if (e.key === 'ArrowRight' && lbList.length > 1) lbShow(lbIndex + 1);
+      return;
+    }
+    if (openDay === null) return;
+    if (e.key === 'Escape') closeDay();
+    else if (tag !== 'video' && e.key === 'ArrowLeft' && !prevBtn.disabled) prevBtn.click();
+    else if (tag !== 'video' && e.key === 'ArrowRight' && !nextBtn.disabled) nextBtn.click();
+  });
+
+  // ---------------- String of lights ----------------
+  // Scalloped wire pinned to the top edge with C9-style bulbs along it.
+  // By day the bulbs are unlit glass; at night CSS swaps in the lit color
+  // and a soft glow. Rebuilt on width change and when Christmas starts/ends.
+  function hsl(c, dl, a, sMul) {
+    var l = Math.max(0, Math.min(100, c[2] + (dl || 0)));
+    return 'hsla(' + c[0] + ',' + Math.round(c[1] * (sMul == null ? 1 : sMul)) + '%,' + l + '%,' + (a == null ? 1 : a) + ')';
+  }
+  function rnd(a, b) { return (a + Math.random() * (b - a)).toFixed(2); }
+
+  function initLights() {
+    var svg = document.getElementById('advent-lights');
+    var builtW = 0, builtXmas = null;
+
+    function build() {
+      var W = document.documentElement.clientWidth;
+      var xmas = isChristmas();
+      if (W === builtW && xmas === builtXmas) return;
+      builtW = W; builtXmas = xmas;
+
+      var colors = xmas ? BULBS_XMAS : BULB_WARM;
+      var N = Math.max(3, Math.min(10, Math.round(W / 150)));
+      var seg = W / N, sag = 16;
+      var perSeg = Math.max(2, Math.round(seg / BULB_GAP));
+      var defs = '', wire = '', bulbs = '', k = 0;
+
+      colors.forEach(function (c, i) {
+        defs +=
+          '<radialGradient id="al-g' + i + '">' +
+            '<stop offset="0" stop-color="' + hsl(c, 5, xmas ? 0.6 : 0.55) + '"/>' +
+            '<stop offset="1" stop-color="' + hsl(c, 0, 0) + '"/>' +
+          '</radialGradient>';
+      });
+
+      for (var i = 0; i < N; i++) {
+        var x0 = i * seg, x1 = x0 + seg, cx = x0 + seg / 2;
+        wire += 'M' + x0.toFixed(1) + ' 0 Q' + cx.toFixed(1) + ' ' + (sag * 2) + ' ' + x1.toFixed(1) + ' 0 ';
+        for (var j = 0; j < perSeg; j++) {
+          // point + tangent on the quadratic scallop
+          var t = (j + 0.5) / perSeg;
+          var x = x0 + seg * t;
+          var y = 4 * sag * t * (1 - t);
+          var slope = Math.atan2(4 * sag * (1 - 2 * t), seg) * 180 / Math.PI;
+          var rot = (slope + (k % 2 ? 14 : -14)).toFixed(1);   // alternate a little, like a real strand
+          var ci = k % colors.length, c = colors[ci];
+          var off = xmas ? hsl(c, 8, 0.75, 0.45) : 'hsla(45, 30%, 96%, 0.85)';
+          bulbs +=
+            '<g transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + rot + ')">' +
+              '<circle class="glow" style="--f:' + rnd(3, 6) + 's;--fd:-' + rnd(0, 5) + 's" cy="11" r="14" fill="url(#al-g' + ci + ')"/>' +
+              '<rect class="socket" x="-2.6" y="-1" width="5.2" height="6" rx="1"/>' +
+              '<path class="glass" style="--off:' + off + ';--on:' + hsl(c) + '" d="M-2.5 5 C-5 7 -5 12 0 17 C5 12 5 7 2.5 5 Z"/>' +
+              '<path class="hl" d="M-2 8 q-1 3 0.5 5.5"/>' +
+            '</g>';
+          k++;
+        }
+      }
+
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + LIGHTS_H);
+      svg.innerHTML = '<defs>' + defs + '</defs><path class="wire" d="' + wire + '"/>' + bulbs;
+    }
+
+    var tm = null;
+    window.addEventListener('resize', function () { clearTimeout(tm); tm = setTimeout(build, 150); });
+    return { build: build };
+  }
+
+  // ---------------- Snow ----------------
+  function initSnow() {
+    var canvas = document.getElementById('advent-snow');
+    if (REDUCED || !canvas.getContext) return;
+    var ctx = canvas.getContext('2d');
+    var flakes = [], W = 0, H = 0, dpr = 1, color = '#ccc', last = 0;
+
+    function readColor() {
+      color = getComputedStyle(document.body).getPropertyValue('--advent-snow').trim() || '#ccc';
+    }
+    function flake(randomY) {
+      return {
+        x: Math.random() * W,
+        y: randomY ? Math.random() * H : -5,
+        r: 0.8 + Math.random() * 2.2,
+        vy: 18 + Math.random() * 30,          // px/s
+        drift: 6 + Math.random() * 14,
+        phase: Math.random() * Math.PI * 2
+      };
+    }
+    function resize() {
+      dpr = window.devicePixelRatio || 1;
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = W * dpr; canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var mult = isChristmas() ? XMAS_SNOW : 1;
+      var n = Math.min(SNOW_MAX * mult, Math.round(W * H * SNOW_DENSITY * mult));
+      while (flakes.length < n) flakes.push(flake(true));
+      flakes.length = n;
+      readColor();
+    }
+    function frame(t) {
+      var dt = last ? Math.min(0.05, (t - last) / 1000) : 0;
+      last = t;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      for (var i = 0; i < flakes.length; i++) {
+        var f = flakes[i];
+        f.y += f.vy * dt;
+        f.phase += dt * 0.8;
+        var x = f.x + Math.sin(f.phase) * f.drift;
+        if (f.y - f.r > H) { flakes[i] = flake(false); continue; }
+        ctx.moveTo(x + f.r, f.y);
+        ctx.arc(x, f.y, f.r, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      requestAnimationFrame(frame);
+    }
+
+    snowApi.resize = resize;
+    window.addEventListener('resize', resize);
+    resize();
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------- Render ----------------
+  function render() {
+    lightsApi.build();
+    if (beforeStart()) {
+      grid.hidden = true;
+      countdown.hidden = false;
+      tickCountdown();
+      if (!cdTimer && !fakeDate) cdTimer = setInterval(tickCountdown, 1000);
+      return;
+    }
+    countdown.hidden = true;
+    grid.hidden = false;
+    buildGrid();
+  }
+
+  lightsApi = initLights();
+  initSnow();
+  render();
+
+  // Deep link: /blair#day-5
+  var hm0 = /^#day-(\d+)$/.exec(location.hash);
+  if (hm0 && !beforeStart()) showDay(parseInt(hm0[1], 10), true);
+
+  // Pick up midnight unlocks (and Christmas morning) if the page is left open
+  var lastKey = now().toDateString();
+  setInterval(function () {
+    var k = now().toDateString();
+    if (k !== lastKey) { lastKey = k; snowApi.resize(); if (!cdTimer) render(); }
+  }, 30000);
+})();
+</script>
+
+</body>
+</html>
