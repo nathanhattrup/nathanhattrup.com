@@ -11,17 +11,17 @@ Edit a file, reload the browser. That is the whole loop.
 - **CSS base:** [LaTeX.css](https://github.com/vincentdoerig/latex-css) — academic/scientific document aesthetic, extended heavily in `style.css`
 - **Fonts:** Latin Modern (primary) and Libertinus (secondary), self-hosted in `fonts/` (WOFF2/WOFF/TTF)
 - **JS:** vanilla only, classic scripts (no modules, no `type="module"`), IIFE-wrapped, `var`-style ES5-ish so it runs from `file://` without a server
-- **Seven pages**, each a standalone HTML file with an identical shared bottom `<script>` block
+- **Seven public pages**, each a standalone HTML file with a shared bottom `<script>` block, plus one hidden page (`blair.html`, see below)
 
 ## Repo Layout
 
 ```
-*.html              7 pages (index, projects, courses, trips, books, lifts, gates)
+*.html              7 public pages (index, projects, courses, trips, books, lifts, gates) + hidden blair.html
 style.css           ~2.4k lines, the whole design system (banner-commented sections)
 assets/             page JS, vendored libs, generated data, raw data, one PDF
 fonts/              Latin Modern + Libertinus webfonts
-images/             compressed site images, one subfolder per topic (~52 MB)
-images_og/          uncompressed originals, kept as backup (~283 MB)
+images/             compressed site images, one subfolder per topic (~53 MB tracked)
+images_og/          uncompressed originals, kept as backup (~286 MB)
 prism/              prism.css + prism.js — CSS linked on 6 pages, JS never loaded
 lang/               19 language CSS files inherited from LaTeX.css i18n, unused
 *.py                three standalone scripts (see Generators & Scripts)
@@ -30,7 +30,7 @@ gates-backend-spec.md  original Gates design spec (code has since diverged — s
 sitemap.xml, robots.txt, CNAME, README.md
 ```
 
-236 tracked files, the vast majority of them images. `.gitignore` lists `.venv/`, `.claude`, `CLAUDE.md`, `__pycache__/` — but **this file is already tracked**, so edits to it still show in `git status` (`.gitignore` only affects untracked paths).
+241 tracked files, the vast majority of them images. `.gitignore` lists `.venv/`, `.claude`, `CLAUDE.md`, `__pycache__/` — but **this file is already tracked**, so edits to it still show in `git status` (`.gitignore` only affects untracked paths).
 
 ## Local Development
 
@@ -80,7 +80,7 @@ Content details worth knowing before editing prose:
 - **projects** — three school projects: ECE 306 autonomous car, ECE 526 MIDI Tesla coil, ECE 212 LED state-machine circuit (links `assets/ece212-lab3.pdf`). A **"Personal Projects" section (Eagle Scout) is commented out**, in both the TOC and the article
 - **courses** — favorites are ECE 306, ECE 585, ECE 550, ECE 212, ES 300. Transcript runs Fall 2023 → Fall 2026 (current); a **Spring 2027 planned block is commented out** in both TOC and article. The gantt is a `<table class="gantt borders-custom">` of `bar-done` / `bar-current` / `bar-plan` cells across 5 years × 2 semesters, rows BS EE / MS EE / MS NE
 - **trips** — 11 trips, 9 of them with a `.gallery` (BEIP Workshops and GE-Hitachi are prose-only)
-- **books** — 31 books in `assets/books.js`: 5 `fav`, 3 `current`, 9 `format: "audio"`
+- **books** — 33 books in `assets/books.js`: 5 `fav`, 4 `current`, 9 `format: "audio"`
 - **lifts** — 5 meets in the CSV (2024-03 → 2026-07); all-time bests table is hand-written HTML, the per-meet table body is filled by JS
 
 `experience.html` was deleted (2026-08). No dangling references remain anywhere. Don't reintroduce it.
@@ -115,7 +115,7 @@ Breakpoints: **500px** (globe cap) · **640px** (phone overrides) · **1025px** 
 - `d3.v7.min.js` (v7.9.0), `topojson-client.min.js` (v3.1.0) — self-hosted
 - `land-110m.js`, `countries-110m.js`, `us-states-110m.js` — geo data wrapped as JS `const`s (`WORLD_LAND`, `WORLD_COUNTRIES`, `US_STATE_LINES`) rather than fetched JSON, so the site works from `file://`. All carry a provenance banner except `land-110m.js`
 - `locations.js` — 43 globe pins; append `{ name, lat, lon }`, ballpark coords are fine
-- `books.js` — 31 books. Per entry: `slug` (cover filename), `title`, `author`, `read` (`"YYYY"` or `"YYYY-MM"`, **sort-only, never displayed**), optional `format: "audio"`, `fav: true`, `current: true` (Currently Reading, excluded from All, needs no `read`), `sortTitle`/`sortAuthor` overrides
+- `books.js` — 33 books. Per entry: `slug` (cover filename), `title`, `author`, `read` (`"YYYY"` or `"YYYY-MM"`, **sort-only, never displayed**), optional `format: "audio"`, `fav: true`, `current: true` (Currently Reading, excluded from All, needs no `read`), `sortTitle`/`sortAuthor` overrides
 - `nathanhattrup.csv` — raw OpenPowerlifting export (plus hand-added rows), 5 meets; the source of truth for lifting numbers
 - `lifting-data.js` — **generated** from that CSV (`const LIFTING_MEETS`, kg, sorted by date, includes per-attempt arrays with misses negative)
 - `gates-data.js` — **generated** puzzle list (`const GATES_DATA`, `version: 4`, 168 puzzles, ~19 KB)
@@ -154,7 +154,7 @@ python3 compress_images.py --images-dir images
 
 ## Interactive Features
 
-Everything below is hand-rolled vanilla JS. The first six live in the **shared bottom script** present verbatim on all seven pages — change one, change all seven.
+Everything below is hand-rolled vanilla JS. The first six live in the **shared bottom script** present on all seven public pages — change one, change all seven. The copies are functionally identical but not byte-identical: comments have drifted, `books.html` interleaves its shelf renderer into the block, and `gates.html` drops the lightbox's unused `fig`/`capEl` lookups.
 
 - **Clean URLs** — `history.replaceState` strips `.html` (`/trips.html` → `/trips`, `/index.html` → `/`; search + hash preserved). Works because GitHub Pages serves `page.html` at `/page`. Skipped on `file://`
 - **Dark mode toggle** — "Dark Mode"/"Light Mode" button in the sidebar (inside the mobile dropdown, at its bottom). Toggles `latex-dark` on `<body>`; stored in `localStorage.theme` as `"dark"`/`"light"`, shared across pages; default light (dark only when the key is exactly `"dark"`). Three synced pieces per page: (1) a one-line `<script>` right after `<body>` that applies the class pre-paint, (2) the `.theme-toggle` button, (3) the handler, which also dispatches a synthetic `resize` so canvas/SVG drawings (globe, lift charts) repaint in the new ink
@@ -224,6 +224,16 @@ Copied via `navigator.clipboard` with a hidden-textarea + `execCommand` fallback
 
 **Archive is currently disabled** — commented out in `gates.html` (the `#gates-archive` block) and in `init()`. Uncomment both to restore the 10-wide puzzle-number grid and `?date=YYYY-MM-DD` replay of any `[epoch, today]` date.
 
+## Blair (`blair.html`) — hidden page
+
+A private advent calendar for Blair, served at `/blair`. **Deliberately hidden:** `noindex, nofollow, noarchive, nosnippet, noimageindex` robots + googlebot metas, `referrer: no-referrer`, no canonical link, not in `sitemap.xml`, not in `robots.txt` (a Disallow would advertise the path), not linked from any page, no sidebar. Never add it to the sitemap, nav, README, or vault sync.
+
+- **One self-contained file** (~1.2k lines): links `style.css` and the favicons, but all advent styling is page-local in a `<style>` block (palette set on `body` / `body.latex-dark` so it overrides the site colors), and all JS is inline. It does **not** carry the shared bottom script — it has its own copies of clean-URL and the dark-mode toggle (same `localStorage.theme`), plus its own `.advent-lightbox`
+- **Mechanics:** 5×5 grid of doors in a fixed shuffled `DOOR_ORDER` (25 dead center). Door N unlocks at local midnight on Dec N of `YEAR` (2026); before Dec 1 a countdown shows. Opened days stored in `localStorage["blair.opened"]`. Unopened-but-unlocked doors get a red frame, opened ones green. Decor: canvas snow (heavier on Dec 25), SVG string of lights, wax-seal crack / ribbon unwrap animations; `prefers-reduced-motion` respected. Re-checks for midnight unlocks while left open
+- **Debug params:** `?preview` unlocks every door (nothing saved), `?date=YYYY-MM-DD` fakes today, `?reset` clears `blair.opened`
+- **Content:** each day is an `<h2 data-day="N">` plus whatever follows it, all inside a `<template>` so nothing loads until that door opens. Format notes (single image, `.gallery`, `<video>`) are in an HTML comment above the template. Media goes in `images/blair/`; keep videos well under GitHub's 100 MB cap
+- **Status (2026-11):** all 25 days have markup; it references 12 real files in `images/blair/`, all present locally but **`images/blair/` is untracked** while `blair.html` is committed — the live page shows broken media until the folder is committed. The folder is ~49 MB of uncompressed phone photos (several ~3.7 MB); run `compress_images.py --images-dir images/blair` before committing. The `01.jpg`/`02a.jpg`/`03.mp4` paths in the comment are examples, not missing files
+
 ## Domain, Hosting, DNS
 
 Durable deployment facts, worth not rediscovering:
@@ -236,7 +246,7 @@ Durable deployment facts, worth not rediscovering:
 - **Google Search Console:** verified as a *Domain* property via the `google-site-verification=` TXT record on the apex. **Never delete that TXT record**
 - **Known issue — CUJO AI / Spectrum block.** Since 2026-08-09 the domain is blocked at the SNI layer by CUJO AI (the engine inside Spectrum's Security Shield) on some consumer ISP networks. Symptom is a bogus TLS error (`SSL received a record that exceeded the maximum permissible length`, or curl's `wrong version number`) because the filter answers the TLS ClientHello with a plaintext HTTP redirect to `block.charter-prod.hosted.cujo.io`. **Not a site defect, and no page content can fix it** — the filter never fetches a byte of HTML; it scores domain reputation off-page. Practical consequence: you may be unable to load the live site locally. Verify deploys via `nathanhattrup.github.io/nathanhattrup.com/`, a VPN, or cellular
 
-**SEO plumbing:** `sitemap.xml` lists all 7 clean extensionless URLs; `robots.txt` allows everything and points at the sitemap. Every page head carries `<title>`, a unique `<meta name="description">`, `rel="canonical"` with the clean URL, and three favicon links.
+**SEO plumbing:** `sitemap.xml` lists all 7 public clean extensionless URLs (not `/blair`); `robots.txt` allows everything and points at the sitemap. Every page head carries `<title>`, a unique `<meta name="description">`, `rel="canonical"` with the clean URL, and three favicon links.
 
 **Favicon** (`images/favicon/`) — `favicon.svg` is the source of truth ("NH" from LM-bold.ttf converted to paths + a red rule; ink flips via a `prefers-color-scheme` media query inside the SVG), plus `favicon-32.png` and `apple-touch-icon.png` (180px, white bg). All 7 heads link all three. To change the design: edit/regenerate the SVG, then re-rasterize the PNGs from it — render at 8× in a headless browser and downscale with Pillow, **rasterizing from a copy with the dark-mode media query stripped** (headless browsers may otherwise render the dark variant).
 
@@ -244,7 +254,7 @@ Durable deployment facts, worth not rediscovering:
 
 When asked to "update my vault with current website content" (or similar), export page prose to Nat's Obsidian vault as markdown. Read `/mnt/windows/Users/nahat/Documents/VAULT/CLAUDE.md` first (vault rules; external-project writes go to `VAULT/claude/`).
 
-- **Targets:** `index.html` → `Home.md`, `courses.html` → `Courses.md`, `projects.html` → `Projects.md`, `trips.html` → `Trips.md`, `lifts.html` → `Lifts.md`. Skip `books.html`, and skip `gates.html` (a game — its text is UI chrome and tutorial copy, not writing)
+- **Targets:** `index.html` → `Home.md`, `courses.html` → `Courses.md`, `projects.html` → `Projects.md`, `trips.html` → `Trips.md`, `lifts.html` → `Lifts.md`. Skip `books.html`, and skip `gates.html` (a game — its text is UI chrome and tutorial copy, not writing), and skip `blair.html` (hidden, private)
 - **Overwrite** the existing files in `VAULT/claude/` — full re-export, not a diff. If Nat has promoted a note out of `claude/` (check `fd -e md <name>` in the vault), update it in place instead of recreating it in `claude/`
 - **Capture:** written text, headings, and tables only. Convert HTML tables to markdown tables; summarize the courses gantt as a small text table. Keep footnotes
 - **Images/videos:** don't copy. Note them in `> [!note]` callouts — galleries as one callout summarizing captions with the folder path (e.g. `images/japan/`), standalone images with caption + path, YouTube embeds as plain links
@@ -257,7 +267,7 @@ When asked to "update my vault with current website content" (or similar), expor
 - TOC uses `nav.toc-dotfill` with dot-leader styling — only on `courses`, `projects`, `trips`
 - Current page marked `aria-current="page"` in the sidebar nav
 - **All shared JS is inline at the bottom of each HTML file — keep all seven copies in sync.** Same for the sidebar nav markup and the pre-paint theme `<script>`
-- Every page head carries title, unique description, canonical link, three favicons
+- Every public page head carries title, unique description, canonical link, three favicons (`blair.html` omits the canonical on purpose)
 - Generated files (`gates-data.js`, `lifting-data.js`) carry a "GENERATED FILE — do not edit by hand" banner; edit the generator or the CSV instead
 - Tunable constants live in a commented block at the top of each JS file rather than scattered inline
 - Print stylesheet hides sidebar, lightbox, progress bar, back-to-top, and globe; shows link URLs inline
@@ -273,5 +283,6 @@ Known-inert things, so they aren't mistaken for live wiring:
 - **Sidenotes** — fully styled, entirely unused
 - **`get_cover.py`** — referenced by the `books.js` header comment, absent from the repo
 - **Two `.HEIC` files** under `images/ntier/` and `images/phil21/` that `compress_images.py` skips unless `pillow-heif` is installed
+- **`pytest` is not installed** system-wide on this machine, so `test_gates_data.py` won't run until it is (`pip install pytest`, ideally in `.venv/`)
 - **Commented-out content** lives in `index.html` ("Currently"), `projects.html` ("Personal Projects"), `courses.html` ("Spring 2027"), and `gates.html` (archive). Don't describe any of it as live
-- **`images_og/` is ~283 MB** against `images/`'s ~52 MB — both are tracked, so the repo is heavy; don't add more originals casually
+- **`images_og/` is ~286 MB** against `images/`'s ~53 MB tracked — both are tracked, so the repo is heavy; don't add more originals casually

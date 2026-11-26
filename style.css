@@ -121,6 +121,14 @@
   box-sizing: border-box;
 }
 
+/* Stop mobile browsers "inflating" text in wide blocks. Without this,
+   iOS Safari / Android Chrome autosize each block by its own width, so
+   rows of one list can render at visibly different sizes. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 /* ============================================================
    CSS CUSTOM PROPERTIES (theme variables)
    These are the colors and sizes used everywhere else. Change a
@@ -1663,10 +1671,17 @@ article table {
   }
 
   /* Tighten the dot-leader TOC for phone widths */
+  /* Long titles wrap instead of pushing the row past the screen;
+     the dots column keeps a small minimum so the leader never vanishes */
   .toc-dotfill > ol > li > ol > li > a {
-    grid-template-columns: 0rem auto 1fr auto;
+    grid-template-columns: 0rem minmax(0, max-content) minmax(1rem, 1fr) auto;
     column-gap: 0.4rem;
     font-size: 0.85rem;
+  }
+  .toc-dotfill > ol > li > ol .toc-title {
+    white-space: normal;
+    width: auto;
+    min-width: 0;
   }
   .toc-dotfill > ol > li {
     grid-template-columns: 1.5rem 1fr;
@@ -2029,6 +2044,14 @@ table.liftresults .att-miss {
 /* ============================================================
    GATES — daily logic-gate puzzle (gates.html)
    ============================================================ */
+
+/* Rapid taps on the table must not trigger double-tap-to-zoom.
+   Pinch-zoom still works. */
+#gates-app,
+.gates-meta,
+.gates-modal {
+  touch-action: manipulation;
+}
 
 /* Meta line: day number left, help button right */
 .gates-meta {

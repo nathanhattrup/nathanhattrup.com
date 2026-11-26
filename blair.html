@@ -595,7 +595,31 @@
 <h2 data-day="3">December 3<sup>rd</sup></h2>
 
 <h2 data-day="4">December 4<sup>th</sup></h2>
-
+  <p>THE FOURTH IS FOR FLOWERS!!! </p>
+  <div class="gallery">
+    <figure><img src="images/blair/flw6.jpeg" alt=""><figcaption>Flowers</figcaption></figure>
+    <figure><img src="images/blair/flw1.jpg" alt=""><figcaption>Flowers</figcaption></figure>
+    <figure><img src="images/blair/flw2.jpg" alt=""><figcaption>Flowers</figcaption></figure>
+    <figure><img src="images/blair/flw3.jpeg" alt=""><figcaption>Flowers</figcaption></figure>
+    <figure><img src="images/blair/flw4.jpeg" alt=""><figcaption>Flowers</figcaption></figure>
+    <figure><img src="images/blair/flw5.jpeg" alt=""><figcaption>Flowers</figcaption></figure>
+    <figure><img src="images/blair/flw7.jpeg" alt=""><figcaption>Flowers</figcaption></figure>
+    <figure><img src="images/blair/flw8.jpeg" alt=""><figcaption>Flowers</figcaption></figure>
+    <figure><img src="images/blair/flw9.jpeg" alt=""><figcaption>Flowers</figcaption></figure>
+    <figure><img src="images/blair/flw10.jpeg" alt=""><figcaption>Flowers</figcaption></figure>
+    <figure><img src="images/blair/flw11.jpeg" alt=""><figcaption>Flowers</figcaption></figure>
+    <figure><img src="images/blair/flw12.jpeg" alt=""><figcaption>Flowers</figcaption></figure>
+  </div>
+  <p>
+  Making you bouquets of flowers is one of my favorite things to do. I love how much they make you smile. 
+  I love that when you look at them you're always reminded of me. 
+  I love that they always put you in a good mood (so you won't be mad at me..). 
+  It's also just such a fun and creative outlet for me. I spend wayyy too long in Trader Joes picking out what types I want and trying to match colors. 
+  I think the workers always think I'm a crazy person. It's therapeutic in a way to spend the time picking off old petals, 
+  trimming offshoots and leaves, arranging them evenly, and wrapping them up. 
+  Gifting you flowers brings me so much joy because I know how much joy it brings you. 
+  So count on many many many more bouquets in the years to come!! (God-willing)
+  </p>
 <h2 data-day="5">December 5<sup>th</sup></h2>
 
 <h2 data-day="6">December 6<sup>th</sup></h2>
@@ -754,17 +778,42 @@ if (location.protocol !== 'file:' && /\.html$/.test(location.pathname)) {
     });
   })();
 
-  function thumbFor(day) {
-    var nodes = days[day] || [];
-    for (var i = 0; i < nodes.length; i++) {
-      var n = nodes[i];
-      if (n.nodeType !== 1) continue;
-      var img = n.tagName === 'IMG' ? n : n.querySelector('img');
-      if (img && img.getAttribute('src')) return img.getAttribute('src');
-      var vid = n.tagName === 'VIDEO' ? n : n.querySelector('video[poster]');
-      if (vid && vid.getAttribute('poster')) return vid.getAttribute('poster');
-    }
-    return null;
+  // Every image src / video poster of a day, in document order (galleries included)
+  function thumbCandidates(day) {
+    var out = [];
+    (days[day] || []).forEach(function (n) {
+      if (n.nodeType !== 1) return;
+      var els = n.matches('img[src], video[poster]') ? [n] : n.querySelectorAll('img[src], video[poster]');
+      Array.prototype.forEach.call(els, function (el) {
+        var u = el.getAttribute(el.tagName === 'IMG' ? 'src' : 'poster');
+        if (u) out.push(u);
+      });
+    });
+    return out;
+  }
+
+  // Door backdrop: first candidate that actually loads; falls through to the
+  // next on a broken path. Result cached per day so grid rebuilds don't refetch.
+  var thumbCache = {};
+  function setThumb(el, u) {
+    el.classList.add('has-thumb');
+    el.style.backgroundImage = 'url("' + u.replace(/"/g, '%22') + '")';
+  }
+  function applyThumb(btn, day) {
+    if (thumbCache[day] !== undefined) { if (thumbCache[day]) setThumb(btn, thumbCache[day]); return; }
+    var list = thumbCandidates(day), i = 0;
+    (function next() {
+      if (i >= list.length) { thumbCache[day] = null; return; }
+      var u = list[i++], probe = new Image();
+      probe.onload = function () {
+        thumbCache[day] = u;
+        // the grid may have been rebuilt while loading; style the door that's there now
+        var cur = grid.querySelector('.advent-door[data-day="' + day + '"]');
+        if (cur && cur.classList.contains('is-opened')) setThumb(cur, u);
+      };
+      probe.onerror = next;
+      probe.src = u;
+    })();
   }
 
   // ---------------- Door decorations (markup) ----------------
@@ -872,11 +921,7 @@ if (location.protocol !== 'file:' && /\.html$/.test(location.pathname)) {
       } else {
         btn.classList.add('is-opened');
         btn.setAttribute('aria-label', 'Day ' + day);
-        var t = thumbFor(day);
-        if (t) {
-          btn.classList.add('has-thumb');
-          btn.style.backgroundImage = 'url("' + t.replace(/"/g, '%22') + '")';
-        }
+        applyThumb(btn, day);
         li.appendChild(deco('advent-tag', TAG_SVG));
       }
       li.appendChild(btn);
