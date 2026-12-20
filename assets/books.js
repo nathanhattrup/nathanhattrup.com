@@ -57,6 +57,7 @@ const BOOKS = [
   { slug: "never-finished",      title: "Never Finished",         author: "David Goggins",       read: "2026-08", format: "audio" },
   { slug: "uav-design",          title: "Small Unmanned Fixed-wing Aircraft Design: A Practical Approach", author: "Andrew J. Keane, András Sóbester, and James P. Scanlan", read: "2026-10-05", sortTitle: "Small Unmanned Fixed-wing Aircraft Design", sortAuthor: "Keane" },
   { slug: "live-no-lies",        title: "Live No Lies",           author: "John Mark Comer",     read: "2026-11-26" },
+  { slug: "willpower",           title: "The Willpower Instinct", author: "Kelly McGonigal",     read: "2026-12-01", format: "audio"},
   // --- Currently reading (no read date until finished) ---
   
   { slug: "napoleon",            title: "Napoleon: A Life",       author: "Andrew Roberts",     current: true,    format: "audio"},
