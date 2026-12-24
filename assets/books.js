@@ -61,8 +61,9 @@ const BOOKS = [
   { slug: "brave-new-world",     title: "Brave New World",        author: "Aldous Huxley",       read: "2026-12-19"},
   // --- Currently reading (no read date until finished) ---
   
+//  { slug: "power-electronics",   title: "Fundamentals of Power Electronics", author: "Robert Erickson and Dragan Maksimovic", sorthAuthor: "Erickson", current: true },
+//  { slug: "nuclear-engineering", title: "Introduction to Nuclear Engineering", author: "John Lamarsh and Anthony Baratta", sorthAuthor: "Lamarsh", current: true },
   { slug: "napoleon",            title: "Napoleon: A Life",       author: "Andrew Roberts",     current: true,    format: "audio"},
-  { slug: "power-electronics",   title: "Fundamentals of Power Electronics", author: "Robert Erickson and Dragan Maksimovic", sorthAuthor: "Erickson", current: true },
-  { slug: "nuclear-engineering", title: "Introduction to Nuclear Engineering", author: "John Lamarsh and Anthony Baratta", sorthAuthor: "Lamarsh", current: true },
-  { slug: "chip_war",            title: "Chip War",               author: "Chris Miller",   current: true}
+  { slug: "mere_christianity",   title: "Mere Christianity",      author: "C. S. Lewis",        current: true},
+  { slug: "chip_war",            title: "Chip War",               author: "Chris Miller",       current: true}
 ];
